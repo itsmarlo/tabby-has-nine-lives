@@ -1,12 +1,14 @@
 # Tabby Has Nine Lives
 
-Halfway through a trot, Tabby’s front-right knee jams. The little robot cat tumbles with a parcel strapped to its back. **Can the hip do enough of the knee’s job to finish the delivery?**
+A knee jams mid-trot. Tabby has a parcel on its back and three seconds to cross the finish line. In MuJoCo, a simulated copy of the robot cat tries nine ways to get there. TabPFN chooses the last five gaits to test. Tabby gets one shot at the delivery.
 
-[**Watch the 33-second recovery**](nine-lives.mp4) · [Run it yourself](#run-locally) · [Door 17 · Give Tabby Limbs](https://platform.priorlabs.ai/advent/day/17)
+**TabPFN-4 delivered 18 of 27 parcels with zero falls.** On the same missions, 3.5 Fast delivered 15 and fell once. One of the three extra deliveries came with a jammed front knee *and* a jammed rear hip. All three gains came from one of the three test seeds.
+
+[**Explore the TabPFN-4 comparison**](comparison/README.md) · [Watch the 33-second 3.5 Fast replay](nine-lives.mp4) · [Run it yourself](#run-locally) · [Door 17](https://platform.priorlabs.ai/advent/day/17)
 
 [![Life 6 in the MuJoCo replay. Tabby carries a red parcel past the green stripe. The red leg marks the jammed knee.](poster.png)](nine-lives.mp4)
 
-## Would you pick life 6 or life 7?
+## The film · Would you pick life 6 or life 7?
 
 The finish line is 75 cm away. Tabby has three seconds to get there, stay upright and keep within 25 cm of the lane’s center. Watch the red leg in the film. The knee stays jammed even when Tabby starts walking straight again.
 
@@ -28,7 +30,7 @@ In [the continuous experiment](dreams.py), **only a simulated copy of Tabby gets
 
 1. **Spot the jam.** For half a second after the fault, Tabby keeps trotting. The controller looks for joints that barely move and estimates where they got stuck. It knows when the fault began, but has to work out which motor failed.
 2. **Try four gaits in the twin.** Start with the original trot. Then try three adjustments to the other joint on the affected leg. Each attempt adds a row to a table with stride length, steering, joint adjustment and the score MuJoCo measured.
-3. **Let TabPFN choose the next five.** TabPFN 3.5 Fast reads the table and predicts how each untried gait will score. The twin tests the top prediction, adds the result and asks again. The table grows after each attempt. The model weights stay fixed.
+3. **Let TabPFN choose the next five.** TabPFN reads the table and predicts how each untried gait will score. The twin tests the top prediction, adds the result and asks again. The table grows after each attempt. The model weights stay fixed.
 4. **Commit to one gait.** Tabby uses the gait with the highest measured score in the twin for the remaining 2.5 seconds. If the twin guessed the fault wrong, Tabby has to live with that choice.
 
 ## Would TabPFN-4 save more parcels?
@@ -44,7 +46,7 @@ All three extra deliveries came from one seed. That makes v4 promising, though t
 
 [See which faults changed the outcome and replay all 27 pairs](comparison/README.md)
 
-## Did the extra lives help?
+## How did 3.5 Fast compare with simpler controllers?
 
 **Tabby completed 22 of 45 missions, up from 13 with the original trot.** On the same 45 missions, the TabPFN controller rescued ten failed deliveries and lost one that the original trot had completed.
 
