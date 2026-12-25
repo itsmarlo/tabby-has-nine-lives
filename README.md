@@ -31,9 +31,18 @@ In [the continuous experiment](dreams.py), **only a simulated copy of Tabby gets
 3. **Let TabPFN choose the next five.** TabPFN 3.5 Fast reads the table and predicts how each untried gait will score. The twin tests the top prediction, adds the result and asks again. The table grows after each attempt. The model weights stay fixed.
 4. **Commit to one gait.** Tabby uses the gait with the highest measured score in the twin for the remaining 2.5 seconds. If the twin guessed the fault wrong, Tabby has to live with that choice.
 
-### Why TabPFN 3.5 Fast?
+## Would TabPFN-4 save more parcels?
 
-We could run the entire search on a CPU with a local checkpoint. Each decision uses just four to eight scored examples. [Prior Labs’ TabPFN-4 comparison](https://docs.priorlabs.ai/cookbook/tabpfn_4_vs_baselines) explores how performance changes as tables grow. For Tabby, the question is how many deliveries each model can save in five predictions and how long those predictions take. We haven’t benchmarked TabPFN-4 here.
+**Yes, in this test.** On 27 paired missions, TabPFN-4 completed all 15 deliveries that 3.5 Fast managed, plus three more. One of those rescues came with two jammed legs. Both versions missed the same nine deliveries.
+
+| Planner | Seed 201 | Seed 202 | Seed 203 | Total | Falls | Median planning time |
+|---|---:|---:|---:|---:|---:|---:|
+| 3.5 Fast on a local CPU | 3/9 | 6/9 | 6/9 | 15/27 | 1 | 0.40 s |
+| TabPFN-4 via API | 6/9 | 6/9 | 6/9 | **18/27** | 0 | 8.08 s |
+
+All three extra deliveries came from one seed. That makes v4 promising, though the lead may change on new missions. The clock pauses during planning. The API time includes network and service delays, so this comparison measures the wait for each setup. The film and the larger experiments below use 3.5 Fast.
+
+[See which faults changed the outcome and replay all 27 pairs](comparison/README.md)
 
 ## Did the extra lives help?
 

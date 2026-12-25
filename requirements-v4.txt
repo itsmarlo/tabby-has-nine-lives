@@ -1,0 +1,6 @@
+# Separate environment for remote inference. The client uses pandas 2.x.
+mujoco==4.2.0
+numpy==2.5.5
+tabpfn-client==0.11.6
+scikit-learn==1.8.0
+pandas==2.3.3
