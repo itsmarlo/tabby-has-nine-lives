@@ -1,28 +1,27 @@
 # Tabby Has Nine Lives
 
-A knee jams mid-trot. Tabby has a parcel on its back and three seconds to cross the finish line. In MuJoCo, a simulated copy of the robot cat tries nine ways to get there. TabPFN chooses the last five gaits to test. Tabby gets one shot at the delivery.
+A front knee and the opposite rear hip jam mid-trot. Tabby has a parcel on its back and three seconds to cross the finish line. In MuJoCo, a simulated copy of the robot cat tries nine ways to get there. TabPFN chooses the last five gaits to test. Tabby gets one shot at the delivery.
 
 **TabPFN-4 delivered 18 of 27 parcels with zero falls.** On the same missions, 3.5 Fast delivered 15 and fell once. One of the three extra deliveries came with a jammed front knee *and* a jammed rear hip. All three gains came from one of the three test seeds.
 
-[**Explore the TabPFN-4 comparison**](comparison/README.md) · [Watch the 33-second 3.5 Fast replay](nine-lives.mp4) · [Run it yourself](#run-locally) · [Door 17](https://platform.priorlabs.ai/advent/day/17)
+[**Explore the TabPFN-4 comparison**](comparison/README.md) · [Watch the 33-second side-by-side replay](nine-lives.mp4) · [Run it yourself](#run-locally) · [Door 17](https://platform.priorlabs.ai/advent/day/17)
 
-[![Life 6 in the MuJoCo replay. Tabby carries a red parcel past the green stripe. The red leg marks the jammed knee.](poster.png)](nine-lives.mp4)
+[![TabPFN 3.5 Fast finishes 0.3 cm from the start. TabPFN-4 carries the parcel 76.2 cm with the same two jammed legs.](poster.png)](nine-lives.mp4)
 
-## The film · Would you pick life 6 or life 7?
+## Two jammed legs, 1.2 cm to spare
 
-The finish line is 75 cm away. Tabby has three seconds to get there, stay upright and keep within 25 cm of the lane’s center. Watch the red leg in the film. The knee stays jammed even when Tabby starts walking straight again.
+In the [film](nine-lives.mp4), the front-left knee and rear-right hip jam at the same instant. Watch the red joints. Neither motor gets a new working command, even when Tabby starts moving forward again.
 
-| Life | What Tabby tried | Forward progress | Sideways drift |
-|---|---|---:|---:|
-| 1 | Original trot, ending in a fall | 83 cm | 56 cm |
-| 2–4 | Three random gaits, all short of the line | 60 cm at best | 11 cm on that run |
-| 5 | TabPFN’s first suggestion | 108 cm | 4 cm |
-| **6** | **The gait Tabby kept** | **116 cm** | **7 cm** |
-| 7 | The farthest run | 131 cm | 21 cm |
+| Time | What to watch |
+|---|---|
+| 0–8 s | Both cats trot into the same fault. The controller gets half a second of joint readings to identify the jam. |
+| 8–13.5 s | The clock pauses. The bars show scores measured in each digital twin. The first four trials match. Then the models choose different gaits to test. |
+| 13.5–28 s | The cats resume in slow motion. 3.5 Fast picks trial 8 and ends almost back at the start. TabPFN-4 picks trial 5 and clears the 75 cm target by 1.2 cm. |
+| 28–33 s | The final scorecard covers all 27 paired missions, including the nine that both models missed. |
 
-**Life 6 wins.** Life 7 went 15 cm farther, but it drifted three times as far sideways and finished about 18° off course. The score rewards a straight finish. In life 6, Tabby shifted the working hip by about 12 degrees. With another 100 g on its back, the same gait made the delivery again.
+Both cats stay upright. The difference is **net forward progress**. Tabby has three simulated seconds to travel at least 75 cm and must stay within 25 cm of the lane center. With 3.5 Fast, Tabby finishes 0.3 cm ahead of the start with 19.5 cm of maximum sideways drift. With v4, Tabby advances 76.2 cm with 20.3 cm of drift.
 
-The film shows a selected success from [the replay experiment](results/trials.csv) (seed 17, front-right knee). We rewound MuJoCo to the same instant for each attempt. That led to a harder question.
+We selected this mission because the outcome changed. [The renderer](film.py) recreates the MuJoCo poses using the recorded choices for seed 201 and the `diagonal` fault. It checks each trial and both final runs against the [3.5 Fast](comparison/v35.csv) and [v4](comparison/v4.csv) logs. The replay synchronizes simulation time, so the pause on screen does not represent actual planning latency.
 
 ## What if Tabby only gets one chance?
 
@@ -42,7 +41,7 @@ In [the continuous experiment](dreams.py), **only a simulated copy of Tabby gets
 | 3.5 Fast on a local CPU | 3/9 | 6/9 | 6/9 | 15/27 | 1 | 0.40 s |
 | TabPFN-4 via API | 6/9 | 6/9 | 6/9 | **18/27** | 0 | 8.08 s |
 
-All three extra deliveries came from one seed. That makes v4 promising, though the lead may change on new missions. The clock pauses during planning. The API time includes network and service delays, so this comparison measures the wait for each setup. The film and the larger experiments below use 3.5 Fast.
+All three extra deliveries came from one seed. That makes v4 promising, though the lead may change on new missions. The clock pauses during planning. The API time includes network and service delays, so this comparison measures the wait for each setup. The larger experiments below use 3.5 Fast.
 
 [See which faults changed the outcome and replay all 27 pairs](comparison/README.md)
 
@@ -132,7 +131,6 @@ python trial.py
 python trial.py --adaptive --seeds 101 102 103 104 105 106 107 108 109 110 --out transfer
 python dreams.py
 python -m unittest -v
-python film.py
 ```
 
 The tests check the healthy trot, original fall, continuity at the planning boundary, selection and delivery criteria, and replay every continuous outcome from its logged candidate. Small numerical differences in contact physics or model predictions can change trajectories on other platforms.
