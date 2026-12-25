@@ -1,27 +1,45 @@
 # Tabby Has Nine Lives
 
-**A parcel cat tries nine futures before committing to one.** A leg servo jams in the middle of a trot. Can the cat use the other motor on that leg to keep the parcel moving?
+Halfway through a trot, Tabby’s front-right knee jams. The little robot cat tumbles with a parcel strapped to its back. **Can the hip do enough of the knee’s job to finish the delivery?**
 
-[Watch the 33-second film](nine-lives.mp4) · [Door 17 · Give Tabby Limbs](https://platform.priorlabs.ai/advent/day/17) · [Continuous mission data](dreams/trials.csv)
+[**Watch the 33-second recovery**](nine-lives.mp4) · [Run it yourself](#run-locally) · [Door 17 · Give Tabby Limbs](https://platform.priorlabs.ai/advent/day/17)
 
-![Tabby crossing the finish stripe in a simulated workshop](poster.png)
+[![Life 6 in the MuJoCo replay. Tabby carries a red parcel past the green stripe. The red leg marks the jammed knee.](poster.png)](nine-lives.mp4)
 
-## What the camera shows
+## Would you pick life 6 or life 7?
 
-The film replays a successful example chosen from the first experiment, seed 17, front-right knee. With the original gait Tabby tips over. Three random probes miss the goal. The first suggestion from TabPFN travels 1.08 m and stays in the lane. The next one scores higher, going 1.16 m with 6.7 cm of drift. That gait also delivers a parcel 100 g heavier. The finish stripe marks 75 cm of progress. The clock slows down, rewinds and speeds up to show all nine attempts.
+The finish line is 75 cm away. Tabby has three seconds to get there, stay upright and keep within 25 cm of the lane’s center. Watch the red leg in the film. The knee stays jammed even when Tabby starts walking straight again.
 
-The movie uses MuJoCo body poses. The ears, tail, ribbon and display are decorative. The parcel is a rigid mass fixed to the torso. A delivery means carrying the parcel across the line and staying upright within the lane through the end of the run. There is no gripper or unloading step.
+| Life | What Tabby tried | Forward progress | Sideways drift |
+|---|---|---:|---:|
+| 1 | Original trot, ending in a fall | 83 cm | 56 cm |
+| 2–4 | Three random gaits, all short of the line | 60 cm at best | 11 cm on that run |
+| 5 | TabPFN’s first suggestion | 108 cm | 4 cm |
+| **6** | **The gait Tabby kept** | **116 cm** | **7 cm** |
+| 7 | The farthest run | 131 cm | 21 cm |
 
-## Can Tabby do it in one continuous run?
+**Life 6 wins.** Life 7 went 15 cm farther, but it drifted three times as far sideways and finished about 18° off course. The score rewards a straight finish. In life 6, Tabby shifted the working hip by about 12 degrees. With another 100 g on its back, the same gait made the delivery again.
 
-In [dreams.py](dreams.py) the original cat has one life. The other lives belong to a digital twin.
+The film shows a selected success from [the replay experiment](results/trials.csv) (seed 17, front-right knee). We rewound MuJoCo to the same instant for each attempt. That led to a harder question.
 
-1. Walk for one second, then inject a stuck servo target. Let the cat continue for half a second. The fault onset is known. Its location and angle are hidden from the planner.
-2. Flag joints whose measured angles barely move over the last 400 ms (standard deviation below 0.075 radians). Estimate their stuck targets from their mean angles. Save the current simulation state.
-3. Branch nine possible futures in a copy of the physics model using **estimated** faults. Start with the original gait and three joint offsets. For each of the remaining five trials, TabPFN 3.5 Fast predicts the score of every remaining gait from the tried rows. Simulate the highest prediction and append the measured score to the table.
-4. Commit the highest **measured** score in the twin to the original cat for 2.5 seconds. The true fault remains active. All controllers share the first half-second and are scored over the full three seconds.
+## What if Tabby only gets one chance?
 
-The simulation clock pauses during planning. Median TabPFN planning time was 346 ms on this CPU. The model chooses gait parameters between rollouts. MuJoCo runs the position servos at 250 Hz. This experiment assumes exact pose and velocity measurements, the same physics in the twin, and a known fault time. Real-time physical control remains untested.
+In [the continuous experiment](dreams.py), **only a simulated copy of Tabby gets to rewind**. This copy, called a digital twin, tries nine ways to finish the delivery. The original cat gets to use one of them.
+
+1. **Spot the jam.** For half a second after the fault, Tabby keeps trotting. The controller looks for joints that barely move and estimates where they got stuck. It knows when the fault began, but has to work out which motor failed.
+2. **Try four gaits in the twin.** Start with the original trot. Then try three adjustments to the other joint on the affected leg. Each attempt adds a row to a table with stride length, steering, joint adjustment and the score MuJoCo measured.
+3. **Let TabPFN choose the next five.** TabPFN 3.5 Fast reads the table and predicts how each untried gait will score. The twin tests the top prediction, adds the result and asks again. The table grows after each attempt. The model weights stay fixed.
+4. **Commit to one gait.** Tabby uses the gait with the highest measured score in the twin for the remaining 2.5 seconds. If the twin guessed the fault wrong, Tabby has to live with that choice.
+
+### Why TabPFN 3.5 Fast?
+
+We could run the entire search on a CPU with a local checkpoint. Each decision uses just four to eight scored examples. [Prior Labs’ TabPFN-4 comparison](https://docs.priorlabs.ai/cookbook/tabpfn_4_vs_baselines) explores how performance changes as tables grow. For Tabby, the question is how many deliveries each model can save in five predictions and how long those predictions take. We haven’t benchmarked TabPFN-4 here.
+
+## Did the extra lives help?
+
+**Tabby completed 22 of 45 missions, up from 13 with the original trot.** On the same 45 missions, the TabPFN controller rescued ten failed deliveries and lost one that the original trot had completed.
+
+The first four attempts already got Tabby to 21 deliveries. TabPFN’s five suggestions rescued two more and lost one. A model suggestion became the final gait in 31 missions. The Gaussian process finished the most deliveries overall.
 
 | Controller | Deliveries / 45 | Falls | Mean progress |
 |---|---:|---:|---:|
@@ -32,15 +50,17 @@ The simulation clock pauses during planning. Median TabPFN planning time was 346
 | Gaussian process | 24 | 1 | 0.79 m |
 | TabPFN | 22 | 2 | 0.77 m |
 
-TabPFN rescued 10 of 32 failed missions and lost one of 13 previous successes. Compared with stopping after four probes, its five proposals gained two deliveries and lost one. In 31 of 45 missions the final gait came from a model proposal. Both front hip faults and the front-left knee were particularly hard, with zero deliveries for TabPFN. The diagonal double fault succeeded twice in five attempts.
+The toughest surprise was a double jam. With the front-left knee and hind-right hip both stuck, Tabby still delivered twice in five attempts. A single stuck front-left knee defeated it all five times. [See the paired mission logs](dreams/trials.csv).
 
-**The recovery system works in some cases. These tests do not establish an advantage for TabPFN over other search methods.** The diagnostic and first three offsets account for most of the gains. The nine cases are four hip servos, four knee servos and a front-left knee plus hind-right hip. Seeds 201–205 each perturb the target angle by up to 0.08 radians and generate a candidate pool shared across cases. Counts are paired simulation outcomes, with correlated trials.
+**Simulation limits.** The clock pauses while the twin plans, a median of 346 ms for TabPFN on the test CPU. The twin shares the simulator’s physics and gets exact pose and velocity measurements. We haven’t tested real-time control on hardware.
 
-## Two experiments with resets
+## How much does practice change the result?
 
-These tests use practice rollouts with the actual fault, starting from the same moving state at fault onset. They include a separate transfer run with the chosen gait and a 750 g parcel instead of 650 g. The heavier parcel has its own one-second approach. It supplies no scores to the search.
+In the replay experiments, Tabby can practice with the actual fault. Each attempt starts at the instant of the jam. We then put the chosen gait through a fresh approach with a heavier parcel, without giving the planner any new practice.
 
-| Method | [Fixed faults](results/trials.csv) / 45 | +100 g | [Varied faults](transfer/trials.csv) / 90 | +100 g |
+Each cell counts deliveries out of **45 fixed-fault runs** or **90 varied-fault runs**.
+
+| Controller | [Fixed](results/trials.csv) · 650 g | Fixed · 750 g | [Varied](transfer/trials.csv) · 650 g | Varied · 750 g |
 |---|---:|---:|---:|---:|
 | Unchanged | 20 | 20 | 36 | 32 |
 | Joint offset grid | 35 | 35 | 69 | 63 |
@@ -48,23 +68,45 @@ These tests use practice rollouts with the actual fault, starting from the same 
 | Gaussian process | 34 | 34 | 71 | 68 |
 | TabPFN | 32 | 32 | 74 | 66 |
 
-The fixed test uses five search seeds with identical physical cases. The diagnostic flags the joint with greatest RMS tracking error. Random, GP and TabPFN share three random probes following the original gait. The varied test uses ten new seeds with target jitter, flags every joint whose absolute mean tracking error exceeds 0.12 radians, and starts with offsets of −0.15, −0.30 and −0.45 radians. These changes were made together after reviewing the first experiment. The first four probes delivered 68/90 in the varied test. TabPFN found four diagonal recoveries in ten searches, one of which transferred to the heavier load.
+TabPFN led with the 650 g parcel in the varied test. The Gaussian process led with the heavier parcel, and a simple sweep of joint angles won both fixed tests. The results support trying alternative gaits after a fault. They don’t establish a consistent winner across search methods.
 
-## What the model learns
+<details>
+<summary><strong>Inside the robot, scoring rules and experiment settings</strong></summary>
 
-[catbot.py](catbot.py) defines the eight-servo quadruped and a hand-designed diagonal trot. A stuck position command still allows compliance under load. This is a simulated servo fault, not physical limb removal or standing back up after a fall.
+### Robot and score
 
-[search.py](search.py) gives the regressor three inputs per row — stride amplitude, left/right steering bias and an angular offset applied to the other motor of each flagged leg. The search starts with the nominal gait and 128 alternatives. GP uses a Matérn kernel with mean plus half a standard deviation. Random takes the next sampled candidate. The grid tries eight offsets from −0.60 to +0.60 radians in 0.15 steps excluding zero, plus the original gait. No model weights are updated.
+[Tabby’s MuJoCo model](catbot.py) has four legs, each with a hip and knee motor. A hand-designed trot moves diagonal legs together. A jam freezes the motor’s target angle, so the joint can still flex under load. The parcel is a rigid mass attached to the torso. The film draws the robot from simulated poses and adds decorative ears, tail and ribbon.
 
-A delivery requires forward displacement ≥0.75 m, maximum absolute lateral displacement ≤0.25 m and no fall. A fall means torso height below 0.16 m or tilt exceeding about 63°. The logged score is forward displacement minus 1.5 times lateral drift, 0.25 times absolute final heading in radians, twice the mean of (1 − cosine of tilt), and 2 for a fall. The search adds a one-point delivery bonus. This lets a straighter gait beat a longer one.
+A delivery requires at least 0.75 m of forward displacement at the end, no more than 0.25 m of lateral displacement from the starting line of travel at any point, and no fall. A fall means torso height below 0.16 m or tilt exceeding about 63°. The logged score subtracts these penalties from forward displacement in meters.
+
+- 1.5 times maximum sideways drift in meters
+- 0.25 times absolute final heading in radians
+- Twice the mean of (1 − cosine of tilt)
+- Two points for a fall
+
+The planner adds one point for a delivery to the logged score when ranking gaits.
+
+### Search and faults
+
+[The search code](search.py) starts with the original gait and 128 alternatives. Random search takes the next sample. The Gaussian process uses a Matérn kernel and ranks by predicted mean plus half a standard deviation. The grid tries the original gait and eight offsets from −0.60 to +0.60 radians in 0.15 steps, excluding zero.
+
+Every benchmark includes each of the eight individual motor faults and one diagonal double fault. Each seed shares a candidate pool across cases, so the counts include correlated runs.
+
+- **Continuous missions** use seeds 201–205 and vary stuck targets by up to 0.08 radians. The controller flags joints with angular standard deviation below 0.075 radians in the last 400 ms and uses their mean angles as estimated targets.
+- **Fixed replays** use five search seeds with identical physical cases. The controller flags the joint with the largest root mean square tracking error. Random search, the Gaussian process and TabPFN share the same three random attempts after the original gait.
+- **Varied replays** use seeds 101–110 and vary targets by up to 0.08 radians. The controller flags every joint whose absolute mean tracking error exceeds 0.12 radians. The three starting offsets are −0.15, −0.30 and −0.45 radians, also used in continuous missions. We changed the diagnostic and starting offsets together after the fixed test. The first four attempts alone delivered 68 of 90 parcels.
+
+</details>
 
 ## Run locally
 
 Tested with Python 3.12 on Apple silicon. The [official TabPFN 3.5 checkpoint](https://huggingface.co/Prior-Labs/tabpfn_3_5) is downloaded on first inference if available to your Hugging Face account. For an existing checkpoint, set TABPFN_MODEL to the absolute path of tabpfn-v3.5-fast-20260909.safetensors. Weights are excluded from this project.
 
-From this directory, the tests and movie can run using the included logs without model access.
+To replay the film and run the tests, use the included logs. No checkpoint or API key is needed.
 
 ```sh
+git clone https://github.com/itsmarlo/tabby-has-nine-lives.git
+cd tabby-has-nine-lives
 python3.12 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
